@@ -1,0 +1,602 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Dobbelspel">
+<meta name="theme-color" content="#6e0f17">
+<title>Sinterklaas-dobbelspel</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%8E%81%3C/text%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,700;9..144,900&family=Nunito:wght@600;800;900&display=swap" rel="stylesheet">
+<style>
+:root{
+  --rood:#b3151f; --rood-d:#6e0f17; --rood-dd:#3d070c;
+  --goud:#f2c14e; --goud-l:#ffe39a; --goud-d:#b8860b;
+  --creme:#fff6e3; --bruin:#8a4b1f;
+  --sat:env(safe-area-inset-top,0px); --sab:env(safe-area-inset-bottom,0px);
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overscroll-behavior:none}
+body{
+  font-family:'Nunito',system-ui,-apple-system,sans-serif;color:var(--creme);
+  background:
+    radial-gradient(1200px 600px at 50% -10%, #d22a33 0%, transparent 60%),
+    radial-gradient(800px 500px at 50% 120%, #4a0910 0%, transparent 70%),
+    linear-gradient(180deg,var(--rood) 0%,var(--rood-d) 55%,var(--rood-dd) 100%);
+  background-attachment:fixed;
+  -webkit-user-select:none;user-select:none;overflow:hidden;
+  transition:background .6s;
+}
+body::before{ /* subtiel cadeaupapier-patroon */
+  content:"";position:fixed;inset:0;pointer-events:none;opacity:.07;
+  background-image:
+    radial-gradient(circle at 20% 20%, var(--goud) 2px, transparent 3px),
+    radial-gradient(circle at 70% 60%, var(--goud) 1.5px, transparent 2.5px);
+  background-size:46px 46px, 31px 31px;
+}
+body.urgent{background:linear-gradient(180deg,#e0301b 0%,#8f1206 60%,#3d0703 100%)}
+body.urgent .timer{animation:pulse .5s infinite alternate}
+body.final{background:linear-gradient(180deg,#2b1a4a 0%,#1a0f2e 60%,#0d0718 100%)}
+h1,h2,h3,.serif{font-family:'Fraunces',Georgia,serif}
+.app{position:relative;height:100dvh;display:flex;flex-direction:column;
+  padding:calc(var(--sat) + 10px) 16px calc(var(--sab) + 14px);max-width:560px;margin:0 auto}
+.screen{display:none;flex:1;flex-direction:column;min-height:0}
+.screen.active{display:flex;animation:fadein .35s ease}
+@keyframes fadein{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+@keyframes pulse{from{transform:scale(1)}to{transform:scale(1.06);color:#fff}}
+.scroll{overflow-y:auto;-webkit-overflow-scrolling:touch;flex:1;min-height:0;padding-bottom:8px}
+
+/* header */
+.top{display:flex;align-items:center;gap:8px;min-height:44px}
+.top .title{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-family:'Fraunces',serif;font-weight:900;font-size:17px;color:var(--goud-l);letter-spacing:.3px;line-height:1.1}
+.top .title small{display:block;font-family:'Nunito';font-weight:800;font-size:11px;letter-spacing:1.5px;text-transform:uppercase;color:var(--goud);opacity:.85}
+.iconbtn{width:44px;height:44px;border-radius:14px;border:1px solid rgba(242,193,78,.35);
+  background:rgba(0,0,0,.18);color:var(--goud-l);font-size:20px;display:grid;place-items:center;cursor:pointer}
+.iconbtn:active{transform:scale(.94)}
+
+/* knoppen */
+.btn{font-family:'Nunito';font-weight:900;border:0;cursor:pointer;border-radius:20px;
+  padding:16px 20px;font-size:19px;color:var(--rood-dd);
+  background:linear-gradient(180deg,var(--goud-l),var(--goud) 55%,#d9a432);
+  box-shadow:0 6px 0 var(--goud-d),0 12px 24px rgba(0,0,0,.35);transition:transform .08s, box-shadow .08s}
+.btn:active{transform:translateY(4px);box-shadow:0 2px 0 var(--goud-d),0 6px 12px rgba(0,0,0,.3)}
+.btn.ghost{background:rgba(0,0,0,.2);color:var(--goud-l);box-shadow:none;border:1.5px solid rgba(242,193,78,.5)}
+.btn.small{font-size:15px;padding:10px 14px;border-radius:14px}
+.btn:disabled{opacity:.5}
+.gooi{width:100%;font-size:34px;padding:22px;border-radius:28px;letter-spacing:1px;font-family:'Fraunces',serif}
+
+/* setup */
+.hero{text-align:center;padding:6px 0 4px}
+.hero h1{margin:4px 0 0;font-size:34px;line-height:1.05;color:var(--goud-l);text-shadow:0 3px 0 rgba(0,0,0,.25)}
+.hero p{margin:6px 0 0;opacity:.9;font-weight:700}
+.mijter{width:74px;height:auto;filter:drop-shadow(0 6px 10px rgba(0,0,0,.35))}
+.card{background:rgba(255,246,227,.08);border:1px solid rgba(242,193,78,.28);border-radius:22px;padding:14px;margin-top:14px;backdrop-filter:blur(4px)}
+.card h3{margin:0 0 10px;color:var(--goud-l);font-size:18px}
+.row{display:flex;gap:8px;align-items:center}
+input[type=text]{flex:1;min-width:0;font:800 18px 'Nunito';padding:13px 14px;border-radius:14px;border:1.5px solid rgba(242,193,78,.45);
+  background:rgba(255,246,227,.95);color:var(--rood-dd);outline:none;-webkit-user-select:text;user-select:text}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.chip{display:flex;align-items:center;gap:6px;background:var(--creme);color:var(--rood-dd);font-weight:900;border-radius:999px;padding:8px 8px 8px 14px;font-size:16px}
+.chip button{border:0;background:var(--rood);color:#fff;width:26px;height:26px;border-radius:50%;font-weight:900;cursor:pointer;line-height:1}
+.chip .up{background:var(--goud-d)}
+.stepper{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.stepper .val{font:900 30px 'Fraunces';color:var(--goud-l);min-width:110px;text-align:center}
+.stepper button{width:54px;height:54px;font-size:28px}
+.hint{font-size:13px;opacity:.75;margin-top:8px;font-weight:700}
+.toggle{display:flex;justify-content:space-between;align-items:center;font-weight:800}
+
+/* rules */
+.round-badge{display:inline-block;font-weight:900;letter-spacing:2px;text-transform:uppercase;font-size:12px;
+  background:var(--goud);color:var(--rood-dd);border-radius:999px;padding:5px 12px}
+.rules h2{font-size:32px;margin:10px 0 4px;color:var(--goud-l);line-height:1.05}
+.rules .sub{font-weight:800;opacity:.9;margin:0 0 12px}
+.rulelist{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.rulelist li{display:flex;gap:12px;align-items:center;background:rgba(255,246,227,.09);border:1px solid rgba(242,193,78,.22);border-radius:16px;padding:10px 12px;font-weight:800;font-size:16px;line-height:1.25}
+.mini{flex:0 0 38px;height:38px;border-radius:10px;background:var(--creme);display:grid;grid-template:repeat(3,1fr)/repeat(3,1fr);padding:5px;box-shadow:inset 0 -3px 0 #e8d9b8}
+.mini i{width:7px;height:7px;border-radius:50%;background:var(--rood);place-self:center}
+.twist{margin-top:12px;background:linear-gradient(135deg,rgba(242,193,78,.25),rgba(242,193,78,.08));border:1.5px dashed var(--goud);border-radius:16px;padding:12px;font-weight:800}
+
+/* play */
+.statusbar{display:flex;gap:10px;align-items:stretch;margin-top:6px}
+.timerbox{flex:1;background:rgba(0,0,0,.22);border:1px solid rgba(242,193,78,.3);border-radius:22px;padding:6px 12px;display:flex;align-items:center;gap:10px;position:relative;overflow:hidden}
+.timer{font:900 46px/1 'Fraunces';color:var(--goud-l);font-variant-numeric:tabular-nums;letter-spacing:1px;transform-origin:left center}
+.timerbox .bar{position:absolute;left:0;bottom:0;height:5px;background:var(--goud);transition:width 1s linear}
+.timerbox .lbl{font-size:11px;font-weight:900;letter-spacing:1.4px;text-transform:uppercase;opacity:.75;line-height:1.2}
+.pausebtn{width:64px;border-radius:22px;font-size:26px}
+.beurt{text-align:center;margin-top:12px}
+.beurt .k{font-size:12px;font-weight:900;letter-spacing:2px;text-transform:uppercase;color:var(--goud);opacity:.9}
+.beurt .naam{font:900 40px/1.05 'Fraunces';color:#fff;text-shadow:0 3px 0 rgba(0,0,0,.25);margin-top:2px;word-break:break-word}
+.volgorde{display:flex;gap:6px;justify-content:center;flex-wrap:wrap;margin-top:8px}
+.volgorde span{font-size:12px;font-weight:900;padding:4px 10px;border-radius:999px;background:rgba(0,0,0,.2);opacity:.65}
+.volgorde span.nu{background:var(--goud);color:var(--rood-dd);opacity:1}
+.volgorde span.klaar{text-decoration:line-through;opacity:.35}
+.stage{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:0;gap:14px}
+.scene{width:150px;height:150px;perspective:700px}
+.cube{width:100%;height:100%;position:relative;transform-style:preserve-3d;transition:transform 1.25s cubic-bezier(.2,.9,.25,1.05);transform:rotateX(-20deg) rotateY(25deg)}
+.face{position:absolute;inset:0;border-radius:26px;background:radial-gradient(circle at 30% 25%,#fff 0%,var(--creme) 55%,#efdcb3 100%);
+  box-shadow:inset 0 0 0 3px rgba(184,134,11,.55),inset 0 -8px 18px rgba(138,75,31,.18);
+  display:grid;grid-template:repeat(3,1fr)/repeat(3,1fr);padding:20px;backface-visibility:hidden}
+.face i{width:26px;height:26px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#e0464f,var(--rood) 60%,#7a0d14);place-self:center;box-shadow:inset 0 2px 3px rgba(0,0,0,.35)}
+.f1{transform:rotateY(0deg) translateZ(75px)}
+.f6{transform:rotateY(180deg) translateZ(75px)}
+.f3{transform:rotateY(90deg) translateZ(75px)}
+.f4{transform:rotateY(-90deg) translateZ(75px)}
+.f5{transform:rotateX(90deg) translateZ(75px)}
+.f2{transform:rotateX(-90deg) translateZ(75px)}
+.shadow{width:120px;height:18px;border-radius:50%;background:rgba(0,0,0,.35);filter:blur(6px);margin-top:-4px;transition:transform .6s}
+.rolling .shadow{transform:scale(.7)}
+.actie{min-height:118px;text-align:center;display:flex;flex-direction:column;justify-content:center;padding:0 6px}
+.actie .t{font:900 30px/1.12 'Fraunces';color:#fff;text-shadow:0 3px 0 rgba(0,0,0,.25)}
+.actie .t.pop{animation:pop .45s cubic-bezier(.2,1.6,.4,1)}
+.actie .s{margin-top:8px;font-weight:900;color:var(--goud-l);font-size:16px}
+@keyframes pop{from{transform:scale(.6);opacity:0}to{transform:scale(1);opacity:1}}
+.controls{display:grid;gap:10px}
+.subcontrols{display:flex;gap:8px;justify-content:space-between}
+.subcontrols .btn{flex:1}
+.finalbanner{display:none;text-align:center;background:linear-gradient(90deg,#6a3fb5,#b3151f);border-radius:16px;padding:8px 10px;font-weight:900;margin-top:8px;font-size:15px}
+body.final .finalbanner{display:block}
+body.final .timerbox{display:none}
+
+/* overlays */
+.overlay{position:fixed;inset:0;z-index:50;display:none;align-items:center;justify-content:center;padding:24px;background:rgba(20,4,6,.72);backdrop-filter:blur(6px)}
+.overlay.show{display:flex;animation:fadein .25s}
+.bonus{width:100%;max-width:380px;border-radius:28px;padding:22px 20px 18px;text-align:center;color:var(--rood-dd);
+  background:linear-gradient(160deg,#fff7e6,#ffe7b0);border:4px solid var(--goud);box-shadow:0 0 0 6px var(--rood),0 24px 60px rgba(0,0,0,.5);
+  animation:flip .7s cubic-bezier(.2,1.2,.3,1)}
+@keyframes flip{from{transform:rotateY(90deg) scale(.6)}to{transform:none}}
+.bonus .tag{display:inline-block;background:var(--rood);color:var(--goud-l);font-weight:900;letter-spacing:2px;font-size:12px;padding:6px 12px;border-radius:999px;text-transform:uppercase}
+.bonus h2{margin:10px 0 6px;font-size:30px;color:var(--rood)}
+.bonus p{font-weight:900;font-size:21px;line-height:1.3;margin:8px 0 18px}
+.bonus .emoji{font-size:54px;line-height:1}
+.endcard{text-align:center;max-width:400px;width:100%}
+.endcard h2{font-size:36px;color:var(--goud-l);margin:8px 0}
+.endcard p{font-weight:800;font-size:18px}
+.boot{width:220px;max-width:70%;animation:dobber 2.6s ease-in-out infinite}
+@keyframes dobber{0%,100%{transform:translateY(0) rotate(-2deg)}50%{transform:translateY(-8px) rotate(2deg)}}
+canvas#confetti{position:fixed;inset:0;pointer-events:none;z-index:60}
+.menu .card{max-width:400px;width:100%;background:#4a0b11;border-color:var(--goud)}
+.menu .btn{width:100%;margin-top:10px}
+.footer{text-align:center;font-size:12px;opacity:.55;font-weight:700;margin-top:10px}
+</style>
+</head>
+<body>
+<canvas id="confetti"></canvas>
+<div class="app">
+
+  <!-- SETUP -->
+  <section class="screen" id="s-setup">
+    <div class="scroll">
+      <div class="hero">
+        <svg class="mijter" viewBox="0 0 100 120" aria-hidden="true">
+          <defs><linearGradient id="mg" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#e23a44"/><stop offset="1" stop-color="#9c1019"/></linearGradient></defs>
+          <path d="M50 4 C70 22 86 44 86 70 L86 108 L14 108 L14 70 C14 44 30 22 50 4Z" fill="url(#mg)" stroke="#f2c14e" stroke-width="4"/>
+          <rect x="44" y="30" width="12" height="70" fill="#f2c14e"/>
+          <rect x="22" y="56" width="56" height="12" fill="#f2c14e"/>
+          <rect x="14" y="96" width="72" height="14" rx="3" fill="#f2c14e"/>
+          <circle cx="50" cy="62" r="5" fill="#fff6e3"/>
+        </svg>
+        <h1>Het Grote<br>Pakjesavond Dobbelspel</h1>
+        <p>3 rondes, 1 dobbelsteen, heel veel gesjoemel</p>
+      </div>
+
+      <div class="card" id="resumeCard" style="display:none">
+        <h3>Spel bezig</h3>
+        <div class="hint" id="resumeInfo" style="margin:0 0 10px"></div>
+        <button class="btn" style="width:100%" id="resumeBtn">Verder spelen</button>
+      </div>
+
+      <div class="card">
+        <h3>Wie spelen er mee?</h3>
+        <form class="row" id="addForm" autocomplete="off">
+          <input type="text" id="nameInput" placeholder="Naam speler" maxlength="18" enterkeyhint="done">
+          <button class="btn small" type="submit">+ Voeg toe</button>
+        </form>
+        <div class="chips" id="chips"></div>
+        <div class="hint">Volgorde = beurtvolgorde. Tik op de pijl om iemand naar voren te halen.</div>
+      </div>
+
+      <div class="card">
+        <h3>Tijd per ronde</h3>
+        <div class="stepper">
+          <button class="iconbtn" id="minDown" aria-label="Minder">−</button>
+          <div class="val" id="minVal">8 min</div>
+          <button class="iconbtn" id="minUp" aria-label="Meer">+</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="toggle"><span>Geluid</span><button class="btn small ghost" id="soundToggle">Aan</button></div>
+      </div>
+    </div>
+    <button class="btn gooi" id="startBtn" style="margin-top:12px">Start het spel</button>
+  </section>
+
+  <!-- RULES -->
+  <section class="screen rules" id="s-rules">
+    <div class="top"><div class="title"><small>Pakjesavond</small>Dobbelspel</div>
+      <button class="iconbtn" data-act="sound" aria-label="Geluid">🔊</button>
+      <button class="iconbtn" data-act="menu" aria-label="Menu">☰</button></div>
+    <div class="scroll">
+      <div style="margin-top:8px"><span class="round-badge" id="rBadge">Ronde 1 van 3</span></div>
+      <h2 id="rTitle"></h2>
+      <p class="sub" id="rSub"></p>
+      <ul class="rulelist" id="rList"></ul>
+      <div class="twist" id="rTwist"></div>
+    </div>
+    <button class="btn gooi" id="rulesGo" style="margin-top:12px">Start ronde</button>
+  </section>
+
+  <!-- PLAY -->
+  <section class="screen" id="s-play">
+    <div class="top"><div class="title"><small id="pRound">Ronde 1</small><span id="pTitle"></span></div>
+      <button class="iconbtn" data-act="rules" aria-label="Regels">📜</button>
+      <button class="iconbtn" data-act="sound" aria-label="Geluid">🔊</button>
+      <button class="iconbtn" data-act="menu" aria-label="Menu">☰</button></div>
+    <div class="statusbar">
+      <div class="timerbox"><div><div class="lbl">Nog</div></div><div class="timer" id="timer">8:00</div><div class="bar" id="tbar" style="width:100%"></div></div>
+      <button class="btn ghost pausebtn" id="pauseBtn" aria-label="Pauze">⏸</button>
+    </div>
+    <div class="finalbanner" id="finalBanner">⏰ De tijd is op! Iedereen nog één laatste worp</div>
+    <div class="beurt"><div class="k">Aan de beurt</div><div class="naam" id="curName">-</div>
+      <div class="volgorde" id="volgorde"></div></div>
+    <div class="stage" id="stage">
+      <div class="scene"><div class="cube" id="cube">
+        <div class="face f1"></div><div class="face f2"></div><div class="face f3"></div>
+        <div class="face f4"></div><div class="face f5"></div><div class="face f6"></div>
+      </div></div>
+      <div class="shadow"></div>
+      <div class="actie"><div class="t" id="actie">Tik op Gooi!</div><div class="s" id="actieSub"></div></div>
+    </div>
+    <div class="controls">
+      <button class="btn gooi" id="rollBtn">🎲 Gooi!</button>
+      <div class="subcontrols">
+        <button class="btn small ghost" id="skipBtn">Beurt overslaan ⏭</button>
+      </div>
+    </div>
+  </section>
+
+</div>
+
+<!-- Bonuskaart -->
+<div class="overlay" id="bonusOv"><div class="bonus">
+  <span class="tag">Bonuskaart</span>
+  <div class="emoji" id="bonusEmoji">🎁</div>
+  <h2>Pietenchaos!</h2>
+  <p id="bonusText"></p>
+  <button class="btn" style="width:100%" id="bonusOk">Gedaan!</button>
+</div></div>
+
+<!-- Ronde klaar -->
+<div class="overlay" id="endOv"><div class="endcard">
+  <svg class="boot" viewBox="0 0 240 120" aria-hidden="true">
+    <path d="M10 78 L230 78 L205 112 L35 112 Z" fill="#f2c14e"/>
+    <rect x="40" y="52" width="150" height="26" rx="4" fill="#fff6e3"/>
+    <rect x="70" y="30" width="90" height="24" rx="4" fill="#fff6e3"/>
+    <rect x="95" y="4" width="20" height="28" fill="#b3151f"/><rect x="125" y="10" width="20" height="22" fill="#b3151f"/>
+    <rect x="95" y="4" width="20" height="6" fill="#3d070c"/><rect x="125" y="10" width="20" height="6" fill="#3d070c"/>
+    <circle cx="65" cy="65" r="5" fill="#6e0f17"/><circle cx="90" cy="65" r="5" fill="#6e0f17"/><circle cx="115" cy="65" r="5" fill="#6e0f17"/><circle cx="140" cy="65" r="5" fill="#6e0f17"/><circle cx="165" cy="65" r="5" fill="#6e0f17"/>
+    <path d="M0 114 Q20 104 40 114 T80 114 T120 114 T160 114 T200 114 T240 114 V120 H0Z" fill="rgba(255,246,227,.35)"/>
+  </svg>
+  <h2 id="endTitle">Ronde klaar!</h2>
+  <p id="endText"></p>
+  <button class="btn gooi" id="endBtn">Volgende ronde</button>
+</div></div>
+
+<!-- Menu -->
+<div class="overlay menu" id="menuOv"><div class="card">
+  <h3>Menu</h3>
+  <button class="btn ghost" id="mTime">+1 minuut erbij</button>
+  <button class="btn ghost" id="mEndRound">Tijd nu op (laatste worpen)</button>
+  <button class="btn ghost" id="mNext">Ronde overslaan</button>
+  <button class="btn ghost" id="mNew">Nieuw spel</button>
+  <button class="btn" id="mClose">Sluiten</button>
+</div></div>
+
+<script>
+(() => {
+'use strict';
+const $ = s => document.querySelector(s);
+const ROUNDS = [
+  { naam:'De verrassingsronde', sub:'Alles blijft ingepakt. Verzamel zoveel mogelijk cadeaus!',
+    acties:['Pak een cadeau van de stapel','Geef een cadeau aan iemand anders','Ruil al je cadeaus met iemand','Iedereen schuift een cadeau naar links','Steel een cadeau bij iemand','Pak een extra cadeau van de stapel'],
+    again:[] , emoji:['🎁','🤲','🔄','⬅️','🦹','🎁🎁'] },
+  { naam:'De ontdekkingsronde', sub:'Uitpakken mag! Nu zie je eindelijk wat je hebt.',
+    acties:['Pak een van je eigen cadeaus uit','Ruil een uitgepakt cadeau met iemand','Iedereen geeft een cadeau naar rechts','Steel een uitgepakt cadeau','Kies iemand die een cadeau moet uitpakken','Pak een cadeau uit en gooi nog een keer'],
+    again:[6], emoji:['✨','🔄','➡️','🦹','👉','🎉'] },
+  { naam:'De grote strijd', sub:'Strijd voor wat je echt wilt hebben!',
+    acties:['Steel een cadeau naar keuze','Iedereen legt een cadeau op tafel. Jij kiest als eerste','Wissel twee cadeaus van twee andere spelers','Bescherm een cadeau: dat mag niet meer gestolen worden','Daag iemand uit voor steen-papier-schaar. Winnaar steelt een cadeau','Jackpot: steel een cadeau en gooi nog een keer'],
+    again:[6], emoji:['🦹','🍽️','🔀','🛡️','✂️','💰'] }
+];
+const CHAOS = [
+  ['🎤','Zing een Sinterklaasliedje. Wie als eerste meezingt, mag een cadeau van jou pakken.'],
+  ['🙈','Doe je ogen dicht. De speler links van je verstopt een van jouw cadeaus ergens in de kamer.'],
+  ['🔃','Draai de beurtvolgorde om! Vanaf nu gaat het andersom (de app doet het voor je).'],
+  ['🍪','Pepernotenrace: wie het eerst 3 pepernoten opeet, mag een cadeau stelen.'],
+  ['🕺','Doe de pietendans. De jongste speler beoordeelt: goed genoeg? Dan pak je een cadeau.'],
+  ['🎩','Spreek tot je volgende beurt als Sinterklaas. Vergeet je het? Geef dan een cadeau weg.'],
+  ['📜','Verzin binnen 30 seconden een rijmpje over de speler rechts van je. Lukt het? Ruil een cadeau met wie je wilt.'],
+  ['🤝','Iedereen geeft zijn kleinste cadeau aan de speler links.'],
+  ['🎯','Wijs het cadeau aan dat je het mooiste vindt. Raad wat erin zit. Goed geraden? Hij is van jou.'],
+  ['🐴','Galoppeer als Amerigo één rondje om de tafel. Daarna mag je een cadeau ruilen.'],
+  ['🧊','Bevriezen! Niemand mag een cadeau aanraken tot jouw volgende beurt, behalve jijzelf.'],
+  ['🎲','Bonusworp: de speler met de minste cadeaus mag meteen gooien. Daarna ga je gewoon verder.']
+];
+const FACE_ROT = {1:[0,0],2:[90,0],3:[0,-90],4:[0,90],5:[-90,0],6:[0,180]};
+const PIPS = {1:[5],2:[3,7],3:[3,5,7],4:[1,3,7,9],5:[1,3,5,7,9],6:[1,3,4,6,7,9]};
+
+/* ---------- opslag ---------- */
+const LS = {
+  get(k,d){ try{ const v = localStorage.getItem('sdb_'+k); return v==null?d:JSON.parse(v);}catch(e){return d;} },
+  set(k,v){ try{ localStorage.setItem('sdb_'+k, JSON.stringify(v)); }catch(e){} },
+  del(k){ try{ localStorage.removeItem('sdb_'+k);}catch(e){} }
+};
+let players = LS.get('players', []);
+let minutes = LS.get('minutes', 8);
+let soundOn = LS.get('sound', true);
+let G = null; // spelstatus
+
+/* ---------- geluid ---------- */
+let ac = null;
+function audio(){ if(!soundOn) return null; try{ if(!ac){ const C = window.AudioContext||window.webkitAudioContext; if(!C) return null; ac = new C(); } if(ac.state==='suspended') ac.resume(); }catch(e){ return null;} return ac; }
+function tone(freq, dur, type='sine', vol=.2, when=0, slide=0){
+  const a = audio(); if(!a) return;
+  const t = a.currentTime + when, o = a.createOscillator(), g = a.createGain();
+  o.type = type; o.frequency.setValueAtTime(freq, t);
+  if(slide) o.frequency.exponentialRampToValueAtTime(Math.max(30,freq*slide), t+dur);
+  g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t+.01); g.gain.exponentialRampToValueAtTime(0.0001, t+dur);
+  o.connect(g).connect(a.destination); o.start(t); o.stop(t+dur+.05);
+}
+function noise(dur, vol=.15, when=0, hp=1200){
+  const a = audio(); if(!a) return;
+  const len = Math.floor(a.sampleRate*dur), b = a.createBuffer(1,len,a.sampleRate), d = b.getChannelData(0);
+  for(let i=0;i<len;i++) d[i] = (Math.random()*2-1)*Math.pow(1-i/len,2);
+  const s = a.createBufferSource(); s.buffer=b; const f=a.createBiquadFilter(); f.type='highpass'; f.frequency.value=hp;
+  const g=a.createGain(); g.gain.value=vol; s.connect(f).connect(g).connect(a.destination); s.start(a.currentTime+when);
+}
+const SFX = {
+  rattle(){ for(let i=0;i<9;i++){ const w=i*.11+Math.random()*.04; noise(.05,.22,w,1800+Math.random()*1500); tone(300+Math.random()*500,.04,'square',.03,w);} noise(.12,.3,1.15,900); },
+  tick(hi){ tone(hi?1500:1000,.05,'square',.06); },
+  ding(){ tone(880,.25,'triangle',.18); tone(1320,.35,'triangle',.12,.08); },
+  fanfare(){ [523,659,784,1047].forEach((f,i)=>tone(f,.28,'triangle',.16,i*.11)); tone(1047,.7,'sine',.12,.45); },
+  chaos(){ [392,494,587,740,880].forEach((f,i)=>tone(f,.15,'sawtooth',.06,i*.06)); noise(.3,.12,.3,3000); },
+  gong(){ const a = audio(); if(!a) return;
+    [[110,1],[220,.6],[276,.45],[330,.35],[415,.25],[523,.15]].forEach(([f,v])=>{
+      const t=a.currentTime,o=a.createOscillator(),g=a.createGain(); o.type='sine';
+      o.frequency.setValueAtTime(f*1.02,t); o.frequency.exponentialRampToValueAtTime(f,t+.4);
+      g.gain.setValueAtTime(.0001,t); g.gain.exponentialRampToValueAtTime(.35*v,t+.02); g.gain.exponentialRampToValueAtTime(.0001,t+4.5);
+      o.connect(g).connect(a.destination); o.start(t); o.stop(t+4.6); });
+    noise(.4,.2,0,400);
+  }
+};
+function vibrate(p){ try{ navigator.vibrate && navigator.vibrate(p);}catch(e){} }
+
+/* ---------- wake lock ---------- */
+let wakeLock = null;
+async function keepAwake(){ try{ if('wakeLock' in navigator && document.visibilityState==='visible' && !wakeLock){ wakeLock = await navigator.wakeLock.request('screen'); wakeLock.addEventListener('release',()=>{wakeLock=null;}); } }catch(e){ wakeLock=null; } }
+document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==='visible' && G) keepAwake(); });
+
+/* ---------- confetti (pepernoten + goud) ---------- */
+const cv = $('#confetti'), cx = cv.getContext('2d'); let parts=[], raf=null;
+function sizeCv(){ cv.width = innerWidth*devicePixelRatio; cv.height = innerHeight*devicePixelRatio; }
+addEventListener('resize', sizeCv); sizeCv();
+function confetti(n=80){
+  const W=innerWidth;
+  for(let i=0;i<n;i++){ const kind = Math.random();
+    parts.push({x:Math.random()*W, y:-20-Math.random()*innerHeight*.4, vx:(Math.random()-.5)*2.5, vy:2+Math.random()*3.5,
+      r:5+Math.random()*7, rot:Math.random()*6, vr:(Math.random()-.5)*.25,
+      type: kind<.55?'noot':(kind<.8?'goud':'rood')}); }
+  if(!raf) raf=requestAnimationFrame(drawC);
+}
+function drawC(){
+  const d=devicePixelRatio; cx.setTransform(d,0,0,d,0,0); cx.clearRect(0,0,innerWidth,innerHeight);
+  parts.forEach(p=>{ p.x+=p.vx; p.y+=p.vy; p.vy+=.05; p.rot+=p.vr;
+    cx.save(); cx.translate(p.x,p.y); cx.rotate(p.rot);
+    if(p.type==='noot'){ const g=cx.createRadialGradient(-p.r*.3,-p.r*.3,1,0,0,p.r); g.addColorStop(0,'#c98b4f'); g.addColorStop(1,'#7a4318');
+      cx.fillStyle=g; cx.beginPath(); cx.ellipse(0,0,p.r,p.r*.85,0,0,7); cx.fill(); cx.fillStyle='rgba(60,25,5,.35)'; cx.beginPath(); cx.arc(p.r*.2,p.r*.1,p.r*.18,0,7); cx.fill(); }
+    else { cx.fillStyle = p.type==='goud'?'#f2c14e':'#fff6e3'; cx.fillRect(-p.r*.5,-p.r*.25,p.r,p.r*.5); }
+    cx.restore(); });
+  parts = parts.filter(p=>p.y<innerHeight+30);
+  if(parts.length) raf=requestAnimationFrame(drawC); else { raf=null; cx.clearRect(0,0,innerWidth,innerHeight); }
+}
+
+/* ---------- schermen ---------- */
+function show(id){ document.querySelectorAll('.screen').forEach(s=>s.classList.toggle('active', s.id===id)); }
+function overlay(id, on){ $(id).classList.toggle('show', !!on); }
+function esc(s){ return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+function fmt(s){ s=Math.max(0,Math.ceil(s)); return Math.floor(s/60)+':'+String(s%60).padStart(2,'0'); }
+function updSoundBtns(){ document.querySelectorAll('[data-act=sound]').forEach(b=>b.textContent = soundOn?'🔊':'🔇'); $('#soundToggle').textContent = soundOn?'Aan':'Uit'; }
+
+/* setup */
+function renderChips(){
+  $('#chips').innerHTML = players.map((p,i)=>`<span class="chip">${i+1}. ${esc(p)} ${i>0?`<button class="up" data-up="${i}" aria-label="Naar voren">↑</button>`:''}<button data-del="${i}" aria-label="Verwijder">×</button></span>`).join('') || '<span class="hint">Nog niemand. Voeg minstens 2 spelers toe.</span>';
+  $('#startBtn').disabled = players.length<2;
+  LS.set('players', players);
+}
+$('#addForm').addEventListener('submit', e=>{ e.preventDefault(); const v=$('#nameInput').value.trim(); if(v && players.length<16){ players.push(v); $('#nameInput').value=''; renderChips(); SFX.tick(true);} $('#nameInput').focus(); });
+$('#chips').addEventListener('click', e=>{ const d=e.target.dataset; if(d.del!=null){ players.splice(+d.del,1); renderChips(); } if(d.up!=null){ const i=+d.up; [players[i-1],players[i]]=[players[i],players[i-1]]; renderChips(); } });
+function renderMin(){ $('#minVal').textContent = minutes+' min'; LS.set('minutes',minutes); }
+$('#minDown').onclick=()=>{ minutes=Math.max(5,minutes-1); renderMin(); };
+$('#minUp').onclick=()=>{ minutes=Math.min(10,minutes+1); renderMin(); };
+$('#soundToggle').onclick=()=>{ soundOn=!soundOn; LS.set('sound',soundOn); updSoundBtns(); if(soundOn) SFX.ding(); };
+$('#startBtn').onclick=()=>{ if(players.length<2) return; audio(); newGame(); };
+$('#resumeBtn').onclick=()=>{ audio(); G.paused=true; G.last=null; goPlayOrRules(); };
+
+function newGame(){
+  G = { players:[...players], round:0, phase:'rules', turn:0, dir:1, secs:minutes*60, total:minutes*60, paused:true,
+        finalLeft:0, finalDone:[], rolls:0, sinceChaos:0, lastFace:null, lastText:'' };
+  save(); keepAwake(); showRules();
+}
+function save(){ if(G) LS.set('game', G); }
+function goPlayOrRules(){ keepAwake(); if(G.phase==='rules') showRules(); else if(G.phase==='end') showEnd(); else if(G.phase==='between'){ showPlay(); roundOver(); } else showPlay(); }
+
+/* rules */
+function pipsHTML(n, cls){ let h=''; for(let i=1;i<=9;i++) h += PIPS[n].includes(i)?'<i></i>':'<span></span>'; return h; }
+function showRules(){
+  const R = ROUNDS[G.round];
+  $('#rBadge').textContent = `Ronde ${G.round+1} van 3`;
+  $('#rTitle').textContent = R.naam; $('#rSub').textContent = R.sub;
+  $('#rList').innerHTML = R.acties.map((a,i)=>`<li><span class="mini">${pipsHTML(i+1)}</span><span>${esc(a)}</span></li>`).join('');
+  $('#rTwist').innerHTML = `⏰ <b>Twist:</b> als de tijd op is, mag iedereen nog één laatste worp doen. Daarna is de ronde klaar.` + (G.round>0?`<br><br>🎭 Pas op: af en toe valt er een <b>Pietenchaos</b>-bonuskaart!`:'');
+  $('#rulesGo').textContent = G.phase==='rules' ? `Start ronde ${G.round+1}` : 'Terug naar het spel';
+  show('s-rules');
+}
+$('#rulesGo').onclick=()=>{ if(G.phase==='rules'){ G.phase='play'; G.paused=false; G.secs=G.total; G.lastFace=null; G.lastText=''; save(); SFX.fanfare(); confetti(40); } showPlay(); };
+
+/* play */
+function showPlay(){
+  const R=ROUNDS[G.round];
+  $('#pRound').textContent = `Ronde ${G.round+1} van 3`; $('#pTitle').textContent = R.naam;
+  if(G.lastFace){ setCube(G.lastFace,false); $('#actie').textContent=G.lastText; $('#actieSub').textContent=''; }
+  else { $('#actie').textContent='Tik op Gooi!'; $('#actieSub').textContent=''; }
+  show('s-play'); renderPlay();
+}
+function renderPlay(){
+  const n=G.players.length;
+  $('#curName').textContent = G.players[G.turn];
+  $('#volgorde').innerHTML = G.players.map((p,i)=>`<span class="${i===G.turn?'nu':''} ${G.phase==='final'&&G.finalDone.includes(i)?'klaar':''}">${esc(p)}</span>`).join('');
+  $('#timer').textContent = fmt(G.secs);
+  $('#tbar').style.width = (100*G.secs/G.total)+'%';
+  $('#pauseBtn').textContent = G.paused?'▶':'⏸';
+  document.body.classList.toggle('urgent', G.phase==='play' && G.secs<=60 && G.secs>0);
+  document.body.classList.toggle('final', G.phase==='final');
+  if(G.phase==='final') $('#finalBanner').textContent = `⏰ Tijd is op! Laatste worpen: nog ${G.finalLeft} ${G.finalLeft===1?'speler':'spelers'}`;
+  $('#rollBtn').textContent = G.phase==='final' ? '🎲 Laatste worp!' : (G.paused?'▶ Verder':'🎲 Gooi!');
+}
+$('#pauseBtn').onclick=()=>{ if(G.phase!=='play') return; G.paused=!G.paused; save(); renderPlay(); SFX.tick(); };
+
+/* timer */
+let lastTs = performance.now(), tickAcc=0;
+setInterval(()=>{
+  const now=performance.now(), dt=(now-lastTs)/1000; lastTs=now;
+  if(!G || G.phase!=='play' || G.paused || !$('#s-play').classList.contains('active')) return;
+  const before=G.secs; G.secs=Math.max(0,G.secs-dt);
+  // tikken in de laatste minuut, steeds sneller
+  if(G.secs<=60 && G.secs>0){ const iv = G.secs<=10?.25:(G.secs<=30?.5:1); tickAcc+=dt; if(tickAcc>=iv){ tickAcc=0; SFX.tick(G.secs<=10); if(G.secs<=10) vibrate(15);} }
+  if(Math.floor(before)!==Math.floor(G.secs)) save();
+  if(G.secs<=0) timeUp();
+  renderPlay();
+},100);
+function timeUp(){
+  if(G.phase!=='play') return;
+  SFX.gong(); vibrate([200,100,400]);
+  G.phase='final'; G.finalLeft=G.players.length; G.finalDone=[]; save();
+  $('#actie').textContent='GONG! Laatste worp voor iedereen'; $('#actie').classList.remove('pop'); void $('#actie').offsetWidth; $('#actie').classList.add('pop');
+  $('#actieSub').textContent=`${G.players[G.turn]} begint`;
+  renderPlay();
+}
+
+/* dobbelsteen */
+let spin=0, rolling=false;
+function setCube(f, anim=true){
+  const [x,y]=FACE_ROT[f]; const c=$('#cube');
+  if(!anim){ c.style.transition='none'; c.style.transform=`rotateX(${x-12}deg) rotateY(${y+12}deg)`; void c.offsetWidth; c.style.transition=''; return; }
+  spin++; const ex = 360*(2+spin%2)+360*spin*2, ey = 360*(2+(spin+1)%2)+360*spin*2;
+  c.style.transform=`rotateX(${x-12+ex}deg) rotateY(${y+12+ey}deg) rotateZ(${(Math.random()-.5)*10}deg)`;
+}
+document.querySelectorAll('.face').forEach(el=>{ const n=+el.className.match(/f(\d)/)[1]; el.innerHTML=pipsHTML(n); });
+function rnd6(){ try{ const a=new Uint32Array(1); crypto.getRandomValues(a); return 1+(a[0]%6);}catch(e){ return 1+Math.floor(Math.random()*6);} }
+
+$('#rollBtn').onclick=()=>{
+  if(rolling || !G) return;
+  audio(); keepAwake();
+  if(G.phase==='play' && G.paused){ G.paused=false; save(); renderPlay(); return; }
+  if(G.phase!=='play' && G.phase!=='final') return;
+  rolling=true; $('#rollBtn').disabled=true; $('#stage').classList.add('rolling');
+  const face=rnd6(); const R=ROUNDS[G.round];
+  $('#actie').textContent='...'; $('#actieSub').textContent='';
+  SFX.rattle(); vibrate(30); setCube(face);
+  setTimeout(()=>{
+    $('#stage').classList.remove('rolling');
+    const again = R.again.includes(face);
+    const text = R.acties[face-1];
+    const a=$('#actie'); a.textContent = R.emoji[face-1]+' '+text; a.classList.remove('pop'); void a.offsetWidth; a.classList.add('pop');
+    G.lastFace=face; G.lastText=a.textContent; G.rolls++; G.sinceChaos++;
+    if(face===6){ SFX.fanfare(); confetti(70); vibrate([40,40,80]); } else SFX.ding();
+    const who=G.players[G.turn];
+    $('#actieSub').textContent = again ? `${who}, jij mag nog een keer!` : `${who} gooide ${face}`;
+    // Pietenchaos in ronde 2 en 3, ongeveer 1 op 8 (met garantie na 14 worpen)
+    const chaos = G.round>0 && (Math.random()<1/8 || G.sinceChaos>=14) && G.sinceChaos>=3;
+    const finish=()=>{ advance(again); rolling=false; $('#rollBtn').disabled=false; save(); };
+    if(chaos){ G.sinceChaos=0; setTimeout(()=>showChaos(finish), 900); } else finish();
+  },1300);
+};
+function advance(again){
+  const n=G.players.length;
+  if(G.phase==='final'){
+    if(!again){ if(!G.finalDone.includes(G.turn)) G.finalDone.push(G.turn); G.finalLeft = n-G.finalDone.length;
+      if(G.finalLeft<=0){ renderPlay(); setTimeout(roundOver, 1400); return; }
+      G.turn=(G.turn+G.dir+n)%n; }
+  } else if(!again){ G.turn=(G.turn+G.dir+n)%n; }
+  renderPlay();
+}
+$('#skipBtn').onclick=()=>{ if(rolling||!G) return; advance(false); save(); SFX.tick(); };
+
+/* chaos */
+let chaosCb=null;
+function showChaos(cb){
+  const [e,t]=CHAOS[Math.floor(Math.random()*CHAOS.length)];
+  $('#bonusEmoji').textContent=e; $('#bonusText').textContent=t;
+  if(t.startsWith('Draai de beurtvolgorde')) G.dir*=-1;
+  SFX.chaos(); vibrate([60,40,60,40,120]); confetti(50);
+  chaosCb=cb; overlay('#bonusOv',true);
+}
+$('#bonusOk').onclick=()=>{ overlay('#bonusOv',false); if(chaosCb){ const c=chaosCb; chaosCb=null; c(); } };
+
+/* ronde klaar */
+function roundOver(){
+  document.body.classList.remove('urgent','final');
+  SFX.fanfare(); confetti(140);
+  if(G.round>=2){ G.phase='end'; save(); showEnd(); return; }
+  G.phase='between'; save();
+  $('#endTitle').textContent=`Ronde ${G.round+1} klaar!`;
+  $('#endText').textContent = G.round===0 ? 'Iedereen heeft een stapeltje. Tijd om te ontdekken wat erin zit...' : 'Nu weet je wat er ligt. Op naar de grote strijd!';
+  $('#endBtn').textContent=`Naar ronde ${G.round+2}`;
+  overlay('#endOv',true);
+}
+function showEnd(){
+  document.body.classList.remove('urgent','final');
+  $('#endTitle').textContent='Pakjesavond voltooid!';
+  $('#endText').textContent='Wat je nu in handen hebt, is van jou. Sinterklaas en de Pieten bedanken jullie voor het spelen! Fijne pakjesavond.';
+  $('#endBtn').textContent='Nieuw spel';
+  overlay('#endOv',true); confetti(160);
+}
+$('#endBtn').onclick=()=>{
+  overlay('#endOv',false);
+  if(G.phase==='end'){ LS.del('game'); G=null; initSetup(); return; }
+  G.round++; G.phase='rules'; G.turn=0; G.dir=1; G.secs=G.total; G.paused=true; G.lastFace=null; save(); showRules();
+};
+
+/* topknoppen */
+document.addEventListener('click', e=>{
+  const b=e.target.closest('[data-act]'); if(!b) return;
+  const a=b.dataset.act;
+  if(a==='sound'){ soundOn=!soundOn; LS.set('sound',soundOn); updSoundBtns(); if(soundOn) SFX.ding(); }
+  if(a==='menu'){ overlay('#menuOv',true); }
+  if(a==='rules'){ if(G && G.phase==='play'){ G.paused=true; save(); } showRules(); }
+});
+$('#mClose').onclick=()=>overlay('#menuOv',false);
+$('#mTime').onclick=()=>{ if(G && G.phase==='play'){ G.secs+=60; G.total=Math.max(G.total,G.secs); save(); renderPlay(); } overlay('#menuOv',false); };
+$('#mEndRound').onclick=()=>{ overlay('#menuOv',false); if(G && G.phase==='play'){ if(!$('#s-play').classList.contains('active')) showPlay(); G.secs=0; timeUp(); } };
+$('#mNext').onclick=()=>{ overlay('#menuOv',false); if(G && G.phase!=='end'){ roundOver(); } };
+$('#mNew').onclick=()=>{ if(confirm('Weet je het zeker? Het huidige spel stopt.')){ overlay('#menuOv',false); LS.del('game'); G=null; document.body.classList.remove('urgent','final'); initSetup(); } };
+
+function initSetup(){
+  renderChips(); renderMin(); updSoundBtns();
+  const g=LS.get('game',null);
+  if(g && g.players && g.phase!=='end'){ G=g; $('#resumeCard').style.display='';
+    $('#resumeInfo').textContent=`Ronde ${g.round+1} van 3, ${g.players.join(', ')}. Nog ${fmt(g.secs)} op de klok.`; }
+  else $('#resumeCard').style.display='none';
+  show('s-setup');
+}
+initSetup();
+// Standaard voorbeeld als er nog niemand is
+if(!players.length){ $('#nameInput').placeholder='Bijv. Oma Riet'; }
+})();
+</script>
+</body>
+</html>
