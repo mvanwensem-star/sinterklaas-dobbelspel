@@ -335,7 +335,9 @@ const LS = {
   set(k,v){ try{ localStorage.setItem('sdb_'+k, JSON.stringify(v)); }catch(e){} },
   del(k){ try{ localStorage.removeItem('sdb_'+k);}catch(e){} }
 };
+const DEFAULT_PLAYERS = ['Daphne','Hidde','Loes','Idse','Jette','Marcel'];
 let players = LS.get('players', []);
+if(!players.length || !LS.get('defaults_v1', false)){ players = [...DEFAULT_PLAYERS]; LS.set('players', players); LS.set('defaults_v1', true); }
 let minutes = LS.get('minutes', 8);
 let soundOn = LS.get('sound', true);
 let G = null; // spelstatus
